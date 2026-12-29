@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>问卷体检台 SurveyLab · 信度效度一键检查</title>
+<meta name="description" content="把问卷星/腾讯问卷导出的表格粘进来：自动识别文本选项、筛乱填答卷、算 Cronbach α 与 KMO/Bartlett，生成可写进论文的中文报告。全程本地、免登录、离线可用。">
+<meta name="theme-color" content="#c2410c">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="bg" aria-hidden="true"><i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i></div>
+<header class="top glass">
+  <div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+    <div><h1>问卷体检台 <span>SurveyLab</span></h1><p>粘贴问卷导出表，3 秒看信度、效度与乱填答卷</p></div></div>
+  <div class="top-actions">
+    <button id="themeBtn" class="btn ghost" type="button">深色</button>
+    <a class="btn ghost" href="https://github.com/jk1186439-dotcom/surveylab-reliability-studio" target="_blank" rel="noopener">GitHub</a>
+  </div>
+</header>
+
+<main>
+  <section class="glass panel">
+    <h2>1 · 放入数据</h2>
+    <p class="hint">从问卷星 / 腾讯问卷 / Excel 复制整表粘贴，或拖入 CSV 文件。一行一份答卷、一列一道题；「非常同意」这类文本选项会自动转成分数。数据只在你的浏览器里算，不上传、不保存。</p>
+    <textarea id="pasteBox" rows="6" placeholder="把表格粘到这里…&#10;序号,答题用时（秒）,Q1.我喜欢这门课,Q2.作业量合适&#10;1,86,同意,一般&#10;2,74,非常同意,同意" aria-label="粘贴问卷数据"></textarea>
+    <div class="row wrap">
+      <button id="analyzeBtn" class="btn primary" type="button">开始体检</button>
+      <button id="demoBtn" class="btn" type="button">试用示例（虚构数据）</button>
+      <label class="btn file-btn">选择 CSV 文件<input id="fileInput" type="file" accept=".csv,.tsv,.txt,text/csv" hidden></label>
+      <button id="clearBtn" class="btn ghost" type="button">清空</button>
+    </div>
+    <p id="dataMeta" class="meta" role="status"></p>
+  </section>
+
+  <section class="glass panel" id="columnsPanel" hidden>
+    <h2>2 · 确认题目</h2>
+    <p class="hint">已自动识别每列类型。勾选要纳入量表的题；反向题（问法相反的）点「反向」；维度名可改，同名自动分组算分维度 α。</p>
+    <div class="row wrap">
+      <label class="check"><input type="checkbox" id="excludeFlagged"> 剔除可疑答卷后计算</label>
+      <label class="inline-num">答题快于每题 <input type="number" id="minSec" value="1" min="0" step="0.5"> 秒算可疑</label>
+    </div>
+    <div id="columnList" class="column-list"></div>
+  </section>
+
+  <section class="glass panel" id="resultPanel" hidden>
+    <h2>3 · 体检结果</h2>
+    <div id="verdict" class="verdict"></div>
+    <div class="grid stats" id="stats"></div>
+    <div id="dims"></div>
+    <h3>逐题诊断</h3>
+    <p class="hint">题总相关 &lt; 0.3 或「删题后 α」明显高于整体 α 的题，值得回头看题意——但别只看数字删题。</p>
+    <div class="table-wrap"><table id="itemTable"></table></div>
+    <h3>可疑答卷</h3>
+    <div id="flaggedList" class="flagged"></div>
+    <div class="row wrap export-row">
+      <button id="copyReportBtn" class="btn primary" type="button">复制中文报告</button>
+      <button id="dlReportBtn" class="btn" type="button">下载报告 .md</button>
+      <button id="dlCsvBtn" class="btn" type="button">下载清洗后数据 .csv</button>
+    </div>
+    <p class="meta">α / KMO 是常用经验指标，不等于量表有效的全部证据；正式论文请结合导师要求与量表来源说明。</p>
+  </section>
+
+  <section class="glass panel faq">
+    <h2>常见问题</h2>
+    <details><summary>α 多少算合格？</summary><p>常用经验：≥0.70 可接受，≥0.80 良好，≥0.90 优秀；≥0.95 反而可能题目太重复。题数越多 α 天然越高，要结合题总相关一起看。</p></details>
+    <details><summary>反向题为什么要标记？</summary><p>「经常拖延」这类问法与量表方向相反的题，不反向计分会把 α 拉低甚至算成负数。标记后按（最低分+最高分−原分）换算。</p></details>
+    <details><summary>KMO 和 Bartlett 是干什么的？</summary><p>判断数据适不适合做因子分析：KMO≥0.70 尚可、≥0.80 适合；Bartlett 显著（p&lt;0.05）说明题间相关不是一盘散沙。本工具只做适用性检查，不替代完整因子分析。</p></details>
+    <details><summary>我的数据会被上传吗？</summary><p>不会。全部计算在本地浏览器完成，页面离线可用，也不保存你粘贴的数据。刷新即清空。</p></details>
+  </section>
+</main>
+<footer>问卷体检台 SurveyLab · 本地计算 · MIT 开源 · <a href="https://github.com/jk1186439-dotcom/surveylab-reliability-studio" target="_blank" rel="noopener">GitHub 仓库</a></footer>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
